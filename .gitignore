@@ -1,0 +1,8 @@
+*.efi
+*.key
+*.pem
+*.cer
+*.esl
+*.img
+grub.cfg
+__pycache__/

@@ -1,0 +1,35 @@
+#!/usr/bin/bash
+set -euo pipefail
+export LANG=ru_RU.UTF-8 LC_ALL=ru_RU.UTF-8
+entry=$(/etc/grub.d/10_linux | awk '
+/^submenu / {end=1}
+!end && /^menuentry / {show=1}
+!end && show {
+ if ($1=="echo") {
+  ++messages
+  if(messages==1) print "\techo \"Загрузка ядра Arch Linux…\""
+  if(messages==2) print "\techo \"Загрузка начального образа…\""
+ } else print
+}')
+grep -q "^menuentry 'Arch Linux' " <<<"$entry" || exit 1
+grep -Eq '^[[:space:]]+linux[[:space:]]+(/boot)?/vmlinuz-linux ' <<<"$entry" || exit 1
+grep -q '/initramfs-linux.img' <<<"$entry" || exit 1
+echo 'set lang=ru'
+printf '%s\n' "$entry"
+cat <<'GRUB'
+menuentry 'Windows' --class windows --class os $menuentry_id_option 'minflair-windows' {
+    insmod part_gpt
+    insmod fat
+    echo 'Запуск Windows…'
+    if search --no-floppy --file --set=root /EFI/Microsoft/Boot/bootmgfw.efi; then
+        chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+    else
+        echo 'Загрузочный раздел Windows не найден'
+        sleep 4
+    fi
+}
+menuentry 'BIOS' --class bios $menuentry_id_option 'uefi-firmware' {
+    echo 'Открытие настроек BIOS…'
+    fwsetup
+}
+GRUB
